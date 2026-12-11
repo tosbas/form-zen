@@ -46,6 +46,7 @@
           name: {
             type: "text",
             label: "Name",
+            ariaLabel: "Full name",
             placeholder: "Alex Morgan",
             autocomplete: "name",
             required: true,
@@ -53,6 +54,7 @@
           email: {
             type: "email",
             label: "Email address",
+            ariaLabel: "Email address for response",
             placeholder: "alex@example.com",
             autocomplete: "email",
             required: true,
@@ -75,7 +77,13 @@
           resultData.textContent = JSON.stringify(data, null, 2);
           result.hidden = false;
         },
-        "Send message",
+        {
+          label: "Send message",
+          ariaLabel: "Send the contact form",
+        },
+        {
+          label: "Contact form",
+        },
       );
     </script>
   </body>

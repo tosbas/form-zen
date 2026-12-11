@@ -5,6 +5,8 @@ var InputFactory = class {
     if (field.type === "checkbox" || field.type === "radio") {
       const group = document.createElement("div");
       group.className = "form-zen-options";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", field.ariaLabel ?? field.label);
       const inputs = [];
       field.options.forEach((option, index) => {
         const label = document.createElement("label");
@@ -13,6 +15,7 @@ var InputFactory = class {
         input.id = `${id}-${index}`;
         input.name = name;
         input.value = option;
+        input.setAttribute("aria-label", option);
         input.disabled = field.disabled ?? false;
         input.required = field.type === "radio" && (field.required ?? false);
         label.htmlFor = input.id;
@@ -36,6 +39,7 @@ var InputFactory = class {
     const element = field.type === "textarea" ? document.createElement("textarea") : field.type === "select" ? document.createElement("select") : document.createElement("input");
     element.id = id;
     element.name = name;
+    element.setAttribute("aria-label", field.ariaLabel ?? field.label);
     element.required = field.required ?? false;
     element.disabled = field.disabled ?? false;
     if (element instanceof HTMLInputElement) {
@@ -100,7 +104,7 @@ var FieldRenderer = class {
   }
 };
 var _FormZen = class _FormZen {
-  constructor(selector, fields = {}, submitCallback, submitButton = {}) {
+  constructor(target, fields = {}, submitCallback, submitButton = {}, formOptions = {}) {
     this.fields = /* @__PURE__ */ new Map();
     this.callback = null;
     this.instanceId = String(_FormZen.nextInstanceId++);
@@ -113,17 +117,29 @@ var _FormZen = class _FormZen {
       }
       this.callback?.(this.getFormData());
     };
-    const root = document.querySelector(selector);
+    if (typeof document === "undefined") {
+      throw new Error(
+        "FormZen requires a browser DOM. In Node.js, use it only after providing a DOM or inside framework lifecycle code."
+      );
+    }
+    if (typeof target !== "string" && (!target || typeof target.querySelector !== "function" || typeof target.appendChild !== "function")) {
+      throw new Error("Mount target must be a CSS selector or HTMLElement");
+    }
+    const root = typeof target === "string" ? document.querySelector(target) : target;
     if (!root) {
-      throw new Error("No element found for selector: " + selector);
+      throw new Error(
+        typeof target === "string" ? "No element found for selector: " + target : "Mount target is not a valid HTMLElement"
+      );
     }
     const submitLabel = this.getSubmitLabel(submitButton);
+    const submitAriaLabel = this.getSubmitAriaLabel(submitButton);
     if (submitCallback !== void 0 && typeof submitCallback !== "function") {
       throw new Error("Submit callback must be a function");
     }
     this.root = root;
     this.callback = submitCallback ?? null;
     this.validateFields(fields);
+    const formLabel = this.getFormLabel(formOptions);
     Object.entries(fields).forEach(
       ([name, field]) => this.fields.set(name, this.cloneField(field))
     );
@@ -141,8 +157,9 @@ var _FormZen = class _FormZen {
       owners.instances.add(this.instanceId);
     }
     this.form.classList.add("form-zen");
+    if (formLabel) this.form.setAttribute("aria-label", formLabel);
     this.renderFields();
-    this.addButtonSubmit(submitLabel);
+    this.addButtonSubmit(submitLabel, submitAriaLabel);
     this.bindSubmit();
     this.mount();
   }
@@ -185,9 +202,12 @@ var _FormZen = class _FormZen {
       });
     });
   }
-  addButtonSubmit(label = "Submit") {
+  addButtonSubmit(label = "Submit", ariaLabel) {
     if (typeof label !== "string" || label.trim() === "") {
       throw new Error("Submit button label must be a non-empty string");
+    }
+    if (ariaLabel !== void 0 && (typeof ariaLabel !== "string" || ariaLabel.trim() === "")) {
+      throw new Error("Submit button ARIA label must be a non-empty string");
     }
     const existing = this.getSubmitButton();
     if (existing) {
@@ -196,6 +216,7 @@ var _FormZen = class _FormZen {
     const button = document.createElement("button");
     button.type = "submit";
     button.textContent = label;
+    if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
     button.dataset.formZenSubmit = "";
     button.dataset.formZenInstance = this.instanceId;
     this.form.appendChild(button);
@@ -235,6 +256,7 @@ var _FormZen = class _FormZen {
     const allowed = /* @__PURE__ */ new Set([
       "type",
       "label",
+      "ariaLabel",
       "required",
       "placeholder",
       "min",
@@ -272,6 +294,9 @@ var _FormZen = class _FormZen {
     }
     if (typeof value.label !== "string" || value.label.trim() === "") {
       throw new Error(`Field "${name}" label must be a non-empty string`);
+    }
+    if (value.ariaLabel !== void 0 && (typeof value.ariaLabel !== "string" || value.ariaLabel.trim() === "")) {
+      throw new Error(`Field "${name}" ariaLabel must be a non-empty string`);
     }
     for (const key of ["required", "disabled", "readOnly", "multiple"]) {
       if (value[key] !== void 0 && typeof value[key] !== "boolean") {
@@ -388,13 +413,35 @@ var _FormZen = class _FormZen {
       throw new Error("Submit button options must be an object or a string");
     }
     const options = submitButton;
-    if (Object.keys(options).some((key) => key !== "label")) {
-      throw new Error("Submit button options only support the label property");
+    if (Object.keys(options).some((key) => !["label", "ariaLabel"].includes(key))) {
+      throw new Error(
+        "Submit button options only support the label and ariaLabel properties"
+      );
     }
     if (options.label !== void 0 && (typeof options.label !== "string" || options.label.trim() === "")) {
       throw new Error("Submit button label must be a non-empty string");
     }
+    if (options.ariaLabel !== void 0 && (typeof options.ariaLabel !== "string" || options.ariaLabel.trim() === "")) {
+      throw new Error("Submit button ARIA label must be a non-empty string");
+    }
     return options.label ?? "Submit";
+  }
+  getSubmitAriaLabel(submitButton) {
+    if (typeof submitButton === "string") return void 0;
+    return submitButton.ariaLabel;
+  }
+  getFormLabel(formOptions) {
+    if (!formOptions || typeof formOptions !== "object" || Array.isArray(formOptions)) {
+      throw new Error("Form options must be an object");
+    }
+    const options = formOptions;
+    if (Object.keys(options).some((key) => key !== "label")) {
+      throw new Error("Form options only support the label property");
+    }
+    if (options.label !== void 0 && (typeof options.label !== "string" || options.label.trim() === "")) {
+      throw new Error("Form ARIA label must be a non-empty string");
+    }
+    return options.label;
   }
   createForm() {
     const form = document.createElement("form");

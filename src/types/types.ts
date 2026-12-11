@@ -19,6 +19,7 @@ type FormElement =
 
 type FieldOptions = {
   label: string;
+  ariaLabel?: string;
   required?: boolean;
   placeholder?: string;
   min?: string;
@@ -57,6 +58,11 @@ type SubmitCallback = (data: Record<string, FormValue>) => void;
 
 type SubmitButtonOptions = {
   label?: string;
+  ariaLabel?: string;
+};
+
+type FormOptions = {
+  label?: string;
 };
 
 export {
@@ -64,6 +70,7 @@ export {
   Fields,
   SubmitCallback,
   SubmitButtonOptions,
+  FormOptions,
   InputType,
   FormElement,
 };

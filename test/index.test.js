@@ -31,6 +31,57 @@ function createForm(fields = {}, callback, targetTag = "div") {
 }
 
 describe("FormZen", () => {
+  it("adds ARIA labels to forms, fields, option groups, and submit buttons", () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+
+    const formZen = new FormZen(
+      root,
+      {
+        name: { label: "Name", ariaLabel: "Full name", type: "text" },
+        plan: {
+          label: "Plan",
+          ariaLabel: "Subscription plan",
+          type: "radio",
+          options: ["Free", "Pro"],
+        },
+      },
+      undefined,
+      { label: "Continue", ariaLabel: "Continue registration" },
+      { label: "Registration form" },
+    );
+
+    const form = root.querySelector("form");
+    assert.equal(form.getAttribute("aria-label"), "Registration form");
+    assert.equal(
+      form.querySelector('[name="name"]').getAttribute("aria-label"),
+      "Full name",
+    );
+    assert.equal(
+      form.querySelector('[name="plan"]').closest(".form-zen-options").getAttribute("aria-label"),
+      "Subscription plan",
+    );
+    assert.equal(
+      form.querySelector("[data-form-zen-submit]").getAttribute("aria-label"),
+      "Continue registration",
+    );
+
+    formZen.destroy();
+    root.remove();
+  });
+
+  it("accepts an HTMLElement mount target directly", () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const formZen = new FormZen(root, {
+      name: { label: "Name", type: "text" },
+    });
+
+    assert.ok(root.querySelector("input[name=\"name\"]"));
+    formZen.destroy();
+    root.remove();
+  });
+
   it("reports a missing mount selector in English", () => {
     assert.throws(() => new FormZen("#missing"), {
       message: "No element found for selector: #missing",

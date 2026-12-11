@@ -2,6 +2,32 @@
 
 All notable changes to FormZen are documented here.
 
+## [2.1.1] - 2026-12-11
+
+### Added
+
+- Add automatic `aria-label` attributes for form fields.
+- Allow custom ARIA labels for fields, checkbox/radio groups, forms, and submit
+  buttons.
+- Add `role="group"` and `aria-label` to checkbox/radio option groups.
+
+### Documentation
+
+- Update README examples for ARIA labels and React/Svelte integrations, clarify
+  optional framework dependencies, and use the current CDN version in pinned
+  examples.
+
+## [2.1.0] - 2026-12-11
+
+### Added
+
+- Accept an `HTMLElement` as a direct mount target for React, Svelte, and other
+  DOM-based integrations.
+- Export a React wrapper from `@tosbas/form-zen/react`.
+- Export a Svelte action from `@tosbas/form-zen/svelte`.
+- Support importing the core package in Node.js and return a descriptive
+  browser-DOM error only when constructing `FormZen` outside a browser.
+
 ## [2.0.2] - 2026-10-23
 
 ### Documentation

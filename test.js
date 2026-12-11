@@ -5,6 +5,7 @@ const form = new FormZen(
     {
         email: {
             label: "Email",
+            ariaLabel: "Work email address",
             type: "email",
             required: true
         },
@@ -32,5 +33,12 @@ const form = new FormZen(
     },
     (data) => {
         console.log(data);
+    },
+    {
+        label: "Sign in",
+        ariaLabel: "Sign in to your account"
+    },
+    {
+        label: "Sign-in form"
     }
 );
